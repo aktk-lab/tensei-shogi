@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>転生将棋 - 12×12 / Playable Single File</title>
+<title>転生将棋 - 12×12 / AI付き・単一HTML</title>
 <style>
   :root{
     --bg:#0e1220; --panel:#121730; --ink:#e8edf7;
@@ -11,31 +11,25 @@
     --sq-a:#1b2342; --sq-b:#222a4f; --hi:#2f885f; --cap:#a13a3a;
   }
   html,body{height:100%;background:var(--bg);color:var(--ink);margin:0;font-family:ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial;}
-  .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 280px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 300px}
   h1{margin:0 0 4px;font-size:20px;font-weight:700}
   .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
   .board{aspect-ratio:1/1;background:#0c1022;border:1px solid #2a335c;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);position:relative}
   .grid{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:1fr;height:100%;}
-  .sq{position:relative;display:flex;align-items:center;justify-content:center;
-      font-weight:700;user-select:none;cursor:pointer}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;user-select:none;cursor:pointer}
   .sq.a{background:var(--sq-a)} .sq.b{background:var(--sq-b)}
-  .sq.coord{position:absolute;inset:0;pointer-events:none}
   .sq::after{content:attr(data-coord);position:absolute;left:6px;top:4px;font-size:10px;color:#6d7694;opacity:.6}
-
   .piece{width:86%;height:86%;display:grid;place-items:center;border-radius:10px;
-         font-size:20px;letter-spacing:.1em;border:1px solid rgba(255,255,255,.12);
-         box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 6px 16px rgba(0,0,0,.25)}
-  .w{background:linear-gradient(180deg,rgba(58,162,255,.22),rgba(58,162,255,.08)); color:#bfe0ff}
-  .b{background:linear-gradient(180deg,rgba(255,107,107,.22),rgba(255,107,107,.08)); color:#ffd1d1}
-
-  .k{font-size:22px}
-  .ghost{outline:2px dashed rgba(255,255,255,.25)}
-  .spent{filter:grayscale(0.8) opacity(.7)}
+         border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 6px 16px rgba(0,0,0,.25)}
+  .w{background:linear-gradient(180deg,rgba(58,162,255,.22),rgba(58,162,255,.08))}
+  .b{background:linear-gradient(180deg,rgba(255,107,107,.22),rgba(255,107,107,.08))}
+  .icon{width:76%;height:76%}
+  .spent{filter:grayscale(.8) opacity(.7)}
   .immobile{box-shadow:0 0 0 2px #999 inset}
-
-  .dot{position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(80,180,120,.75);box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
-  .kill{position:absolute;width:28px;height:28px;border-radius:50%;background:rgba(200,60,60,.75);box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
-  .turnbar{display:flex;gap:8px;align-items:center}
+  .dot{position:absolute;width:20px;height:20px;border-radius:50%;background:rgba(80,180,120,.75);box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+  .kill{position:absolute;width:26px;height:26px;border-radius:50%;background:rgba(200,60,60,.75);box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+  .sel{outline:2px solid #6ec7ff}
+  .turnbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .pill{padding:6px 10px;border-radius:999px;background:var(--panel);border:1px solid #2a335c}
   .btn{padding:8px 10px;border-radius:10px;background:#1a2141;border:1px solid #303a6a;color:#e4ebff;cursor:pointer}
   .btn:hover{background:#212a51}
@@ -47,27 +41,30 @@
   .chip.w .tag{background:rgba(58,162,255,.15)} .chip.b .tag{background:rgba(255,107,107,.15)}
   .count{font-size:12px;color:#b0bbd8}
   .help{font-size:12px;color:#c9d3f0;line-height:1.6}
-  .sel{outline:2px solid #6ec7ff}
   .footer{grid-column:1/-1;color:#93a1c6;font-size:12px;opacity:.8;text-align:center}
-  @media (max-width:980px){
-    .wrap{grid-template-columns:1fr}
-  }
+  @media (max-width:980px){.wrap{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
   <div class="wrap">
     <div>
-      <h1>転生将棋 <span class="sub">12×12｜持ち駒あり｜シングルファイル版</span></h1>
-      <div class="turnbar" id="turnbar">
+      <h1>転生将棋 <span class="sub">12×12｜持ち駒あり｜AI対戦（後手）</span></h1>
+      <div class="turnbar">
         <span class="pill" id="turnLabel">手番: 先手（青）</span>
         <button class="btn" id="undoBtn">⟲ Undo</button>
         <button class="btn" id="flipBtn">↻ 盤反転</button>
         <button class="btn" id="newBtn">⟲ 初期化</button>
+        <button class="btn" id="aiToggle">🤖 AI: ON（後手）</button>
+        <label class="pill">強さ
+          <select id="aiLevel" class="btn" style="padding:4px 8px">
+            <option value="1">Lv1（速い）</option>
+            <option value="2" selected>Lv2（標準）</option>
+            <option value="3">Lv3（ちょい考える）</option>
+          </select>
+        </label>
         <button class="btn" id="shareBtn">🔗 盤面共有</button>
       </div>
-      <div class="board" id="board">
-        <div class="grid" id="grid"></div>
-      </div>
+      <div class="board"><div class="grid" id="grid"></div></div>
     </div>
 
     <aside class="right">
@@ -83,453 +80,404 @@
           <strong>幻のコピー先</strong>
           <select id="mimicSelect" class="btn" style="padding:6px 8px">
             <option value="武">武（ナイト）</option>
-            <option value="弓">弓（直線無制限）</option>
+            <option value="弓">弓（直線∞）</option>
             <option value="賢">賢（斜め∞＋直線1）</option>
-            <option value="盾">盾（前1・正面取り）</option>
-            <option value="重">重（昇格盾：直線1）</option>
+            <option value="盾">盾（前1）</option>
+            <option value="重">重（直線1）</option>
             <option value="獣">獣（直線1-2）</option>
             <option value="僧">僧（周囲1・守護）</option>
             <option value="影">影（ナイト）</option>
             <option value="塔">塔（直線∞）</option>
-            <option value="竜">竜（斜め∞＋直線∞）</option>
+            <option value="竜">竜（全方位∞）</option>
           </select>
         </div>
         <div class="help">
           <details open>
             <summary><b>主なルール</b></summary>
             <ul>
-              <li>皇：周囲1。取られた側の負け。</li>
-              <li>盾：前1へ進む/取る。敵陣3段に入ると<b>重</b>へ昇格（直線1）。</li>
-              <li>武：ナイトの動き（L字ジャンプ）。</li>
-              <li>弓/塔：直線無制限（障害物まで）。</li>
-              <li>賢：斜め無制限＋直線1。</li>
-              <li>獣：上下左右に1～2（飛び越し不可）。</li>
+              <li>皇：周囲1。捕獲された側の負け（チェック判定は簡易）。</li>
+              <li>盾：前1へ進む/取る。敵陣3段で<b>重</b>に昇格（直線1）。</li>
+              <li>武/影：ナイト。弓/塔：直線∞。賢：斜め∞＋直線1。獣：直線1-2（飛越不可）。</li>
               <li>僧：周囲1。隣接味方は<b>捕獲不可</b>（守護）。</li>
-              <li>影：ナイト移動。捕獲で持ち駒化。</li>
-              <li>竜：斜め/直線無制限。<b>味方は飛び越え可</b>、敵は不可。</li>
-              <li>幻：一度だけ上のプルダウンで選んだ駒の動きをコピー→移動後は<b>休</b>（不動化）。</li>
-              <li>持ち駒：自軍のターンに空きマスへ打てる（<b>皇は打てない</b>）。<b>盾は打った直後に動ける</b>が、他の駒は1手不動（召喚硬直）。</li>
+              <li>竜：全方位∞。<b>味方は飛び越え可</b>（敵不可）。</li>
+              <li>幻：プルダウンの駒を一度だけコピーして移動→以後<b>休</b>（不動）。</li>
+              <li>持ち駒：自軍ターンに空きマスへ打てる（皇は不可）。<b>盾のみ即行動OK</b>、他は1手不動。</li>
+              <li>AI：後手（赤）が自動で指します。ボタンでON/OFF可。</li>
             </ul>
           </details>
         </div>
       </div>
     </aside>
 
-    <div class="footer">© 転生将棋 — 遊びやすさ優先の簡易実装。チェック/詰みの厳密判定は省略し、皇を捕獲した時点で決着とします。</div>
+    <div class="footer">© 転生将棋 — シンプルAI/アイコン実装のプレイアブル版</div>
   </div>
 
 <script>
 (() => {
-  const SIZE = 12;
-  const WHITE = 'w', BLACK = 'b';
-  const ENEMY = c => c === WHITE ? BLACK : WHITE;
+  const SIZE=12, WHITE='w', BLACK='b', ENEMY=c=>c===WHITE?BLACK:WHITE;
+  let board, reserve, turn, selected=null, legalMoves=[], flipped=false, history=[];
+  let dropMode=null; // {color,t}
+  let aiOn=true, aiColor=BLACK;
 
-  // --- Board state ---------------------------------------------------------
-  let board, turn, selected, legalMoves, flipped=false, reserve, history;
+  const TYPES=["皇","武","弓","賢","盾","重","幻","獣","僧","影","塔","竜","休"];
+  const VALUES={ "皇":10000,"竜":900,"弓":500,"塔":500,"賢":350,"影":320,"武":320,"獣":300,"僧":250,"重":180,"盾":100,"幻":220,"休":50 };
 
-  const TYPES = ["皇","武","弓","賢","盾","重","幻","獣","僧","影","塔","竜","休"]; // 休=動かない幻
-  const SYMBOL = t => t; // Kanji as face
-
-  const coords = (r,c)=>({r,c});
-  const inB = (r,c)=> r>=0 && c>=0 && r<SIZE && c<SIZE;
-
-  const createPiece = (t,color,extra={}) => ({
-    t, c: color,
-    spent:false, immobile:0, // immobile turns remaining (for drop hardening)
-    ...extra
-  });
-
-  const init = () => {
-    board = Array.from({length:SIZE},()=>Array.from({length:SIZE},()=>null));
-    reserve = {[WHITE]:{}, [BLACK]:{}};
-    history = [];
-    turn = WHITE;
-    selected = null; legalMoves = [];
-    // White bottom (rows 9,10,11)
-    // Row9: shields
-    for(let c=0;c<SIZE;c++) set(9,c, createPiece("盾", WHITE));
-    // Row10: 武・獣・獣・武・弓・賢・賢・弓・僧・僧・影・幻
-    const row2=["武","獣","獣","武","弓","賢","賢","弓","僧","僧","影","幻"];
-    for(let c=0;c<SIZE;c++) set(10,c, createPiece(row2[c], WHITE));
-    // Row11: .. 塔 竜 皇 塔 ..
-    set(11,3, createPiece("塔", WHITE));
-    set(11,4, createPiece("竜", WHITE));
-    set(11,5, createPiece("皇", WHITE));
-    set(11,6, createPiece("塔", WHITE));
-
-    // Black mirrored (rows 0,1,2)
-    for(let c=0;c<SIZE;c++) set(2, SIZE-1-c, createPiece("盾", BLACK));
-    for(let c=0;c<SIZE;c++) set(1, SIZE-1-c, createPiece(row2[c], BLACK));
-    set(0, SIZE-1-3, createPiece("塔", BLACK));
-    set(0, SIZE-1-4, createPiece("竜", BLACK));
-    set(0, SIZE-1-5, createPiece("皇", BLACK));
-    set(0, SIZE-1-6, createPiece("塔", BLACK));
-    render();
-    updateURL();
-  };
-
-  // --- Helpers -------------------------------------------------------------
-  const dirFor = (piece)=> piece.c===WHITE ? -1 : +1; // forward row delta
-  const get=(r,c)=> inB(r,c) ? board[r][c] : null;
-  const set=(r,c,p)=> {board[r][c]=p;}
-  const clone = (obj)=> JSON.parse(JSON.stringify(obj));
-
-  function pushHistory(){
-    history.push({
-      board: clone(board),
-      turn, reserve: clone(reserve)
-    });
-    if(history.length>200) history.shift();
-  }
-
-  function popHistory(){
-    const last = history.pop();
-    if(!last) return;
-    board = last.board; turn = last.turn; reserve = last.reserve;
-    selected=null; legalMoves=[];
-    render();
-    updateTurnLabel();
-  }
-
-  // --- Move generation -----------------------------------------------------
-  function movesFor(r,c, piece){
-    if(!piece) return [];
-    const t=piece.t, color=piece.c;
-    const M=[];
-    const addDest=(rr,cc, captureOK=true)=>{
-      if(!inB(rr,cc)) return;
-      const p=get(rr,cc);
-      if(p && p.c===color) return;
-      if(p && !captureOK) return;
-      // capture guard by 僧（守護）
-      if(p && hasPriestGuard(rr,cc,p.c)) return;
-      M.push({r:rr,c:cc, capture: !!p});
+  // ---------- SVG ICONS ----------
+  function svgIcon(type,color){
+    const stroke=color==='w'?'#cfe6ff':'#ffd6d6';
+    const fill=color==='w'?'#9dd0ff':'#ffaaaa';
+    const g = (d,extra="")=>`<path d="${d}" ${extra} />`;
+    // extremely simplified shapes
+    const icons={
+      "皇": g("M12 30 l20 -10 l20 10 v8 h-40z","fill:"+fill+";stroke:"+stroke+";stroke-width:2") +
+            g("M16 26 l4 -8 l4 8 M28 26 l4 -8 l4 8","fill:none;stroke:"+stroke+";stroke-width:2"),
+      "武": g("M10 34 l10 -18 l8 0 l10 18 z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")+
+            g("M18 20 l-8 -6 M32 20 l8 -6","fill:none;stroke:"+stroke+";stroke-width:2"),
+      "弓": g("M12 14 q16 10 16 22 q0 12 -16 22","fill:none;stroke:"+stroke+";stroke-width:3")+
+            g("M12 14 l24 44","fill:none;stroke:"+stroke+";stroke-width:2"),
+      "賢": g("M12 44 q12 -26 24 0 v10 h-24z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")+
+            g("M24 12 v16","fill:none;stroke:"+stroke+";stroke-width:3"),
+      "盾": g("M12 18 h24 v26 q-12 8 -24 0z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")+
+            g("M24 26 a6 6 0 1 1 0 .1","fill:none;stroke:"+stroke+";stroke-width:3"),
+      "重": g("M12 18 h24 v32 h-24z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")+
+            g("M18 24 h12 M18 32 h12 M18 40 h12","fill:none;stroke:"+stroke+";stroke-width:2"),
+      "幻": g("M12 24 q12 -12 24 0 t0 24 q-12 12 -24 0 t0 -24","fill:"+fill+";stroke:"+stroke+";stroke-width:2;opacity:.9"),
+      "獣": g("M12 40 q6 -20 20 -20 l8 6 l-6 8 l6 12 h-28z","fill:"+fill+";stroke:"+stroke+";stroke-width:2"),
+      "僧": g("M12 44 q12 -22 24 0 v8 h-24z","fill:"+fill+";stroke:"+stroke+";stroke-width:2"),
+      "影": g("M14 20 q10 -8 20 0 v28 h-24z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")+
+            g("M24 24 l10 10","fill:none;stroke:"+stroke+";stroke-width:2"),
+      "塔": g("M16 14 h16 v8 h-16z M14 22 h20 v24 h-20z","fill:"+fill+";stroke:"+stroke+";stroke-width:2"),
+      "竜": g("M12 40 q8 -24 20 -20 l6 4 l-4 6 l8 6 l-8 12 h-22z","fill:"+fill+";stroke:"+stroke+";stroke-width:2"),
+      "休": g("M14 20 h20 v28 h-20z","fill:"+fill+";stroke:"+stroke+";stroke-width:2")
     };
-
-    const ray = (dr,dc, passFriends=false)=>{
-      let rr=r+dr, cc=c+dc;
-      // stop if friend's piece unless passFriends allowed
-      while(inB(rr,cc)){
-        const p=get(rr,cc);
-        if(p){
-          if(p.c===color){
-            if(passFriends){ // jump over friends; continue until first enemy/far edge
-              rr+=dr; cc+=dc; continue;
-            }else break;
-          }else{
-            // enemy
-            if(hasPriestGuard(rr,cc,p.c)) break;
-            M.push({r:rr,c:cc,capture:true});
-            break;
-          }
-        }else{
-          M.push({r:rr,c:cc,capture:false});
-        }
-        rr+=dr; cc+=dc;
-      }
-    };
-
-    // Summoning hardening: if immobile>0, cannot move
-    if(piece.immobile>0) return [];
-
-    switch(t){
-      case "皇": case "僧":{
-        // kinglike
-        for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
-          if(dr===0 && dc===0) continue; addDest(r+dr,c+dc);
-        }
-      } break;
-      case "重":{
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>addDest(r+d[0],c+d[1]));
-      } break;
-      case "盾":{
-        const f=dirFor(piece);
-        const ahead=get(r+f,c);
-        // move forward if empty
-        if(inB(r+f,c) && !ahead) M.push({r:r+f,c, capture:false});
-        // capture forward (shogi-style)
-        const front=get(r+f,c);
-        if(inB(r+f,c) && front && front.c!==piece.c && !hasPriestGuard(r+f,c,front.c))
-          M.push({r:r+f,c, capture:true});
-      } break;
-      case "武": case "影":{
-        const L=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
-        for(const [dr,dc] of L) addDest(r+dr,c+dc);
-      } break;
-      case "弓": case "塔":{
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>ray(dr,dc,false));
-      } break;
-      case "賢":{
-        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>ray(dr,dc,false));
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>addDest(r+dr,c+dc));
-      } break;
-      case "獣":{
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{
-          // 1 step
-          if(inB(r+dr,c+dc) && !get(r+dr,c+dc)) M.push({r:r+dr,c:c+dc,capture:false});
-          // 2 steps if both empty, or capture only if enemy on 2nd and first empty? →ルール：飛越不可
-          const r1=r+dr, c1=c+dc, r2=r+2*dr, c2=c+2*dc;
-          if(inB(r2,c2) && !get(r1,c1)){
-            const p2=get(r2,c2);
-            if(!p2) M.push({r:r2,c:c2,capture:false});
-            else if(p2.c!==color && !hasPriestGuard(r2,c2,p2.c)) M.push({r:r2,c:c2,capture:true});
-          }
-        });
-      } break;
-      case "竜":{
-        // slide both, can pass friends
-        [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
-          .forEach(([dr,dc])=>ray(dr,dc,true));
-      } break;
-      case "幻":{
-        if(piece.spent){ /* becomes immobile piece "休" */ return []; }
-        // mimic selected role
-        const role = document.getElementById('mimicSelect').value;
-        const temp = clone(piece); temp.t = role;
-        return movesFor(r,c,temp); // reuse
-      }
-      case "休": default:
-        return [];
-    }
-    return M;
+    return `<svg class="icon" viewBox="0 0 48 56" xmlns="http://www.w3.org/2000/svg">${icons[type]||icons["盾"]}</svg>`;
   }
 
-  function hasPriestGuard(r,c, colorOfVictim){
-    // If a friendly 僧 is adjacent to the potential victim square, capturing it is not allowed.
-    for(let dr=-1; dr<=1; dr++){
-      for(let dc=-1; dc<=1; dc++){
-        if(dr===0 && dc===0) continue;
-        const p = get(r+dr, c+dc);
-        if(p && p.c===colorOfVictim && (p.t==="僧")) return true;
-      }
-    }
-    return false;
-  }
+  // ---------- state helpers ----------
+  const inB=(r,c)=> r>=0&&c>=0&&r<SIZE&&c<SIZE;
+  const get=(r,c)=> inB(r,c)?board[r][c]:null;
+  const set=(r,c,p)=> board[r][c]=p;
+  const dirFor=p=> p.c===WHITE?-1:+1;
+  const clone=o=> JSON.parse(JSON.stringify(o));
+  const ENCODE = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const DECODE = s => JSON.parse(decodeURIComponent(escape(atob(s))));
 
-  // --- Drops & reserve -----------------------------------------------------
-  function incReserve(color,t){
-    if(t==="重") t="盾"; // promoted returns unpromoted
-    reserve[color][t] = (reserve[color][t]||0)+1;
-  }
-  function decReserve(color,t){
-    if(!reserve[color][t]) return false;
-    reserve[color][t]--; if(reserve[color][t]===0) delete reserve[color][t]; return true;
-  }
+  function incReserve(color,t){ if(t==="重") t="盾"; reserve[color][t]=(reserve[color][t]||0)+1; }
+  function decReserve(color,t){ if(!reserve[color][t]) return false; reserve[color][t]--; if(!reserve[color][t]) delete reserve[color][t]; return true; }
 
-  let dropMode = null; // {color, type}
-  function startDrop(color,t){
-    if(t==="皇") return; // cannot drop king
-    dropMode = {color:color, t:t};
-    selected=null; legalMoves=[];
-    highlightDropSquares();
-    updateTrays();
+  // ---------- init ----------
+  function init(){
+    board=Array.from({length:SIZE},()=>Array.from({length:SIZE},()=>null));
+    reserve={[WHITE]:{},[BLACK]:{}]; history=[]; turn=WHITE; selected=null; legalMoves=[];
+    // 白
+    for(let c=0;c<SIZE;c++) set(9,c, P("盾",WHITE));
+    const row=["武","獣","獣","武","弓","賢","賢","弓","僧","僧","影","幻"];
+    for(let c=0;c<SIZE;c++) set(10,c, P(row[c],WHITE));
+    set(11,3,P("塔",WHITE)); set(11,4,P("竜",WHITE)); set(11,5,P("皇",WHITE)); set(11,6,P("塔",WHITE));
+    // 黒（反転）
+    for(let c=0;c<SIZE;c++) set(2,SIZE-1-c,P("盾",BLACK));
+    for(let c=0;c<SIZE;c++) set(1,SIZE-1-c,P(row[c],BLACK));
+    set(0,SIZE-1-3,P("塔",BLACK)); set(0,SIZE-1-4,P("竜",BLACK)); set(0,SIZE-1-5,P("皇",BLACK)); set(0,SIZE-1-6,P("塔",BLACK));
+    render(); updateTurn(); updateURL();
+    if(aiOn && turn===aiColor) setTimeout(aiMove,300);
   }
-  function endDrop(){ dropMode=null; clearHighlights(); }
+  const P=(t,c,extra={})=>({t,c,spent:false,immobile:0,...extra});
 
-  function highlightDropSquares(){
-    clearHighlights();
-    const squares = document.querySelectorAll('.sq');
-    squares.forEach(el=>{
-      const r = +el.dataset.r, c = +el.dataset.c;
-      if(!get(r,c)) el.appendChild(makeDot(false));
-    });
-  }
-
-  function applyDrop(r,c){
-    if(!dropMode) return;
-    if(get(r,c)) return;
-    if(!decReserve(dropMode.color, dropMode.t)) return;
-    const p = createPiece(dropMode.t, dropMode.color);
-    // Summoning hardening (cannot move for 1 turn) except for 盾
-    p.immobile = (p.t==="盾") ? 0 : 1;
-    set(r,c,p);
-    // change turn
-    turn = ENEMY(turn); endDrop(); render(); updateTurnLabel(); pushHistory(); updateURL();
-  }
-
-  // --- Rendering -----------------------------------------------------------
-  const gridEl = document.getElementById('grid');
+  // ---------- rendering ----------
+  const gridEl=document.getElementById('grid');
   function render(){
     gridEl.innerHTML="";
     for(let r=0;r<SIZE;r++){
       for(let c=0;c<SIZE;c++){
-        const rr = flipped ? SIZE-1-r : r;
-        const cc = flipped ? SIZE-1-c : c;
-        const sq = document.createElement('div');
-        sq.className="sq "+(((r+c)%2)?"a":"b");
-        sq.dataset.r = rr; sq.dataset.c = cc;
-        sq.dataset.coord = `${String.fromCharCode(65+cc)}${SIZE-rr}`;
-        sq.addEventListener('click', onSquareClick);
-        const p = get(rr,cc);
+        const rr=flipped?SIZE-1-r:r, cc=flipped?SIZE-1-c:c;
+        const sq=document.createElement('div'); sq.className="sq "+(((r+c)%2)?"a":"b");
+        sq.dataset.r=rr; sq.dataset.c=cc; sq.dataset.coord=`${String.fromCharCode(65+cc)}${SIZE-rr}`;
+        sq.addEventListener('click', onSquare);
+        const p=get(rr,cc);
         if(p){
-          const el = document.createElement('div');
-          el.className = `piece ${p.c} ${p.t==="休"?"spent":""} ${p.immobile>0?"immobile":""}`;
-          el.title = pieceTitle(p);
-          el.innerHTML = `<span class="k">${SYMBOL(p.t)}</span>`;
+          const el=document.createElement('div');
+          el.className=`piece ${p.c} ${p.t==="休"?"spent":""} ${p.immobile>0?"immobile":""}`;
+          el.title=titleOf(p);
+          el.innerHTML=svgIcon(p.t,p.c);
           sq.appendChild(el);
         }
         gridEl.appendChild(sq);
       }
     }
-    updateTrays();
-    clearHighlights(); // then re-apply if selection exists
-    if(selected) showMoves(selected.r, selected.c, legalMoves);
+    trays();
+    if(selected) showMoves(selected.r,selected.c,legalMoves);
   }
-
-  function pieceTitle(p){
-    const name = p.t;
-    let extra="";
-    if(p.t==="竜") extra="（味方を飛び越え可）";
-    if(p.t==="幻" && p.spent) extra="（一度コピー済：不動）";
-    if(p.immobile>0) extra += (extra?"／":"")+"召喚硬直";
-    return `${p.c===WHITE?"先手":"後手"} ${name}${extra}`;
+  function titleOf(p){
+    let ex="";
+    if(p.t==="竜") ex="（味方は飛び越え可）";
+    if(p.t==="幻"&&p.spent) ex="（コピー済みで不動）";
+    if(p.immobile>0) ex+=(ex?"／":"")+"召喚硬直";
+    return `${p.c===WHITE?"先手":"後手"} ${p.t}${ex}`;
   }
+  function clearMarks(){ document.querySelectorAll('.dot,.kill,.sel').forEach(el=>el.remove()); }
+  function showMoves(r,c,M){ const s=findSq(r,c); s&&s.classList.add('sel'); M.forEach(m=>{const t=findSq(m.r,m.c); if(!t) return; t.appendChild(dot(m.capture));});}
+  const dot=cap=>{const d=document.createElement('div'); d.className=cap?'kill':'dot'; return d;}
+  const findSq=(r,c)=>[...document.querySelectorAll('.sq')].find(el=>+el.dataset.r===r && +el.dataset.c===c);
 
-  function makeDot(isCapture){
-    const d=document.createElement('div'); d.className=isCapture?"kill":"dot"; return d;
+  // ---------- move generation ----------
+  function hasPriestGuard(r,c,colorOfVictim){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(!dr&&!dc) continue; const p=get(r+dr,c+dc);
+      if(p && p.c===colorOfVictim && p.t==="僧") return true;
+    } return false;
   }
-
-  function clearHighlights(){
-    document.querySelectorAll('.dot,.kill,.sel').forEach(el=>el.remove());
-  }
-
-  function showMoves(r,c,moves){
-    // add selection ring
-    const sq = findSquare(r,c); sq && sq.classList.add('sel');
-    moves.forEach(m=>{
-      const t = findSquare(m.r,m.c);
-      if(!t) return;
-      t.appendChild(makeDot(m.capture));
-    });
-  }
-
-  function findSquare(r,c){
-    return [...document.querySelectorAll('.sq')].find(el => +el.dataset.r===r && +el.dataset.c===c);
-  }
-
-  // --- Interaction ---------------------------------------------------------
-  function onSquareClick(e){
-    const r = +e.currentTarget.dataset.r, c=+e.currentTarget.dataset.c;
-    if(dropMode){ applyDrop(r,c); return; }
-
-    const p = get(r,c);
-    if(selected && legalMoves.some(m=>m.r===r && m.c===c)){
-      // perform move
-      const from = selected; const mover = get(from.r, from.c);
-      pushHistory();
-      // capture
-      const target = get(r,c);
-      if(target){
-        if(target.t==="皇"){
-          // game over on capture
-          incReserve(turn, target.t); // optional
-          set(r,c,mover); set(from.r,from.c,null);
-          endTurnFinalize(r,c,mover,true);
-          alert(`勝利！ ${turn===WHITE?"先手（青）":"後手（赤）"} が皇を捕獲しました。`);
-          return;
-        }
-        incReserve(turn, target.t);
-      }
-      set(r,c,mover); set(from.r,from.c,null);
-
-      // Promotion for 盾
-      if(mover.t==="盾"){
-        const enemyCampRows = (mover.c===WHITE) ? [0,1,2] : [SIZE-3,SIZE-2,SIZE-1];
-        if(enemyCampRows.includes(r)) mover.t="重";
-      }
-
-      // 幻：移動後は「休」になる（spent）
-      if(mover.t==="幻"){
-        mover.spent=true; mover.t="休";
-      }
-
-      // decrement immobile timers at end of mover's turn (for own pieces)
-      endTurnFinalize(r,c,mover,false);
-      selected=null; legalMoves=[];
-      render(); updateTurnLabel(); updateURL();
-      return;
-    }
-
-    // select
-    if(p && p.c===turn){
-      selected={r,c}; legalMoves = movesFor(r,c,p);
-      clearHighlights(); showMoves(r,c,legalMoves);
-    }else{
-      // empty or enemy not legal: clear
-      selected=null; legalMoves=[]; clearHighlights();
+  function rayCollect(r,c,dr,dc,color,passFriends,arr){
+    let rr=r+dr,cc=c+dc;
+    while(inB(rr,cc)){
+      const q=get(rr,cc);
+      if(q){
+        if(q.c===color){ if(passFriends){ rr+=dr; cc+=dc; continue; } else break; }
+        else{ if(!hasPriestGuard(rr,cc,q.c)) arr.push({r:rr,c:cc,capture:true}); break; }
+      }else arr.push({r:rr,c:cc,capture:false});
+      rr+=dr; cc+=dc;
     }
   }
-
-  function endTurnFinalize(r,c,mover,gameover){
-    // reduce immobile counters of the player who just moved (their drops cool down after ending their own turn)
-    for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){
-      const q=get(i,j);
-      if(q && q.c===turn && q.immobile>0) q.immobile--;
+  function movesFor(r,c,p){
+    if(!p || p.immobile>0) return [];
+    const M=[], add=(rr,cc,capOK=true)=>{ if(!inB(rr,cc))return; const q=get(rr,cc); if(q&&q.c===p.c) return; if(q&&!capOK) return; if(q && hasPriestGuard(rr,cc,q.c)) return; M.push({r:rr,c:cc,capture:!!q}); };
+    switch(p.t){
+      case "皇": case "僧":
+        for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){ if(dr||dc) add(r+dr,c+dc); }
+        break;
+      case "重":
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>add(r+dr,c+dc)); break;
+      case "盾":{
+        const f=dirFor(p);
+        if(inB(r+f,c) && !get(r+f,c)) M.push({r:r+f,c, capture:false});
+        if(inB(r+f,c) && get(r+f,c) && get(r+f,c).c!==p.c && !hasPriestGuard(r+f,c,get(r+f,c).c))
+          M.push({r:r+f,c, capture:true});
+      } break;
+      case "武": case "影":
+        [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].forEach(([dr,dc])=>add(r+dr,c+dc)); break;
+      case "弓": case "塔":
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>rayCollect(r,c,dr,dc,p.c,false,M)); break;
+      case "賢":
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>rayCollect(r,c,dr,dc,p.c,false,M));
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>add(r+dr,c+dc)); break;
+      case "獣":
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{
+          const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+          if(inB(r1,c1) && !get(r1,c1)) M.push({r:r1,c:c1,capture:false});
+          if(inB(r2,c2) && !get(r1,c1)){
+            const q=get(r2,c2);
+            if(!q) M.push({r:r2,c:c2,capture:false});
+            else if(q.c!==p.c && !hasPriestGuard(r2,c2,q.c)) M.push({r:r2,c:c2,capture:true});
+          }
+        }); break;
+      case "竜":
+        [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>rayCollect(r,c,dr,dc,p.c,true,M)); break;
+      case "幻":{
+        if(p.spent) return [];
+        const role=document.getElementById('mimicSelect').value;
+        const tmp=clone(p); tmp.t=role; return movesFor(r,c,tmp);
+      }
+      default: return [];
     }
-    if(!gameover) turn = ENEMY(turn);
+    return M;
   }
 
-  function updateTurnLabel(){
-    const el=document.getElementById('turnLabel');
-    el.textContent = `手番: ${turn===WHITE?"先手（青）":"後手（赤）"}`;
-  }
-
-  // --- Trays ---------------------------------------------------------------
-  function updateTrays(){
-    const wt=document.getElementById('whiteTray'), bt=document.getElementById('blackTray');
-    wt.innerHTML=""; bt.innerHTML="";
-    const mkChip=(color,t,count)=>{
+  // ---------- trays (reserve) ----------
+  function trays(){
+    const mk=(color,t,count)=>{
       const chip=document.createElement('div'); chip.className=`chip ${color}`;
       chip.innerHTML=`<div class="tag">${t}</div><div>${t}</div><span class="count">×${count}</span>`;
       chip.title=`${color===WHITE?"先手":"後手"}の持ち駒「${t}」を打つ`;
-      chip.addEventListener('click', ()=>startDrop(color,t));
+      chip.addEventListener('click', ()=>{ if(color!==turn) return; if(t==="皇") return; dropMode={color:color,t}; highlightDrops(); });
       return chip;
-    }
-    Object.entries(reserve[WHITE]).forEach(([t,c])=> wt.appendChild(mkChip(WHITE,t,c)));
-    Object.entries(reserve[BLACK]).forEach(([t,c])=> bt.appendChild(mkChip(BLACK,t,c)));
-    // indicate drop mode
-    document.querySelectorAll('.chip').forEach(ch=>{
-      const text = ch.textContent;
-      if(dropMode && text.includes(dropMode.t) && ch.classList.contains(dropMode.color)) ch.classList.add('sel');
-      else ch.classList.remove('sel');
+    };
+    const wt=document.getElementById('whiteTray'), bt=document.getElementById('blackTray');
+    wt.innerHTML=bt.innerHTML="";
+    Object.entries(reserve[WHITE]).forEach(([t,c])=>wt.appendChild(mk(WHITE,t,c)));
+    Object.entries(reserve[BLACK]).forEach(([t,c])=>bt.appendChild(mk(BLACK,t,c)));
+  }
+  function highlightDrops(){
+    clearMarks();
+    document.querySelectorAll('.sq').forEach(sq=>{
+      const r=+sq.dataset.r,c=+sq.dataset.c;
+      if(!get(r,c)) sq.appendChild(dot(false));
     });
   }
 
-  // --- Controls ------------------------------------------------------------
-  document.getElementById('undoBtn').onclick = ()=> popHistory();
-  document.getElementById('flipBtn').onclick = ()=> {flipped=!flipped; render();}
-  document.getElementById('newBtn').onclick = ()=> { if(confirm("初期配置に戻しますか？")) init(); }
-  document.getElementById('shareBtn').onclick = ()=> {
-    updateURL();
-    navigator.clipboard?.writeText(location.href);
-    alert("現在の盤面URLをコピーしました。");
-  };
+  // ---------- interaction ----------
+  function onSquare(e){
+    const r=+e.currentTarget.dataset.r,c=+e.currentTarget.dataset.c;
+    // drop?
+    if(dropMode){
+      if(get(r,c)) return;
+      if(!decReserve(dropMode.color,dropMode.t)) return;
+      const p=P(dropMode.t,dropMode.color);
+      p.immobile = (p.t==="盾") ? 0 : 1;
+      set(r,c,p); pushHist(); dropMode=null; clearMarks(); render(); endTurnFinalize(); return;
+    }
+    const p=get(r,c);
+    if(selected && legalMoves.some(m=>m.r===r&&m.c===c)){
+      const from=selected, mover=get(from.r,from.c), target=get(r,c);
+      pushHist();
+      if(target){
+        if(target.t==="皇"){ // win
+          incReserve(turn,target.t);
+          set(r,c,mover); set(from.r,from.c,null); render();
+          alert(`勝利！ ${turn===WHITE?"先手（青）":"後手（赤）"} が皇を捕獲しました。`);
+          return;
+        }
+        incReserve(turn,target.t);
+      }
+      set(r,c,mover); set(from.r,from.c,null);
+      // promo
+      if(mover.t==="盾"){
+        const enemyRows=(mover.c===WHITE)?[0,1,2]:[SIZE-3,SIZE-2,SIZE-1];
+        if(enemyRows.includes(r)) mover.t="重";
+      }
+      if(mover.t==="幻"){ mover.spent=true; mover.t="休"; }
+      selected=null; legalMoves=[]; render(); endTurnFinalize(); return;
+    }
+    if(p && p.c===turn){ selected={r,c}; legalMoves=movesFor(r,c,p); clearMarks(); showMoves(r,c,legalMoves); }
+    else{ selected=null; legalMoves=[]; clearMarks(); }
+  }
 
-  // --- Serialize / URL share ----------------------------------------------
-  function serialize(){
-    return JSON.stringify({board,turn,reserve,flipped});
+  function endTurnFinalize(){
+    // 自軍の召喚硬直を1減らす
+    for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){const q=get(i,j); if(q&&q.c===turn&&q.immobile>0) q.immobile--; }
+    turn=ENEMY(turn); updateTurn(); updateURL();
+    if(aiOn && turn===aiColor) setTimeout(aiMove, 250);
   }
-  function deserialize(str){
-    const obj=JSON.parse(str);
-    board=obj.board; turn=obj.turn; reserve=obj.reserve; flipped=!!obj.flipped;
-  }
-  function updateURL(){
-    const enc = btoa(unescape(encodeURIComponent(serialize())));
-    location.hash = enc;
-  }
-  function tryLoadFromHash(){
+
+  function updateTurn(){ document.getElementById('turnLabel').textContent=`手番: ${turn===WHITE?"先手（青）":"後手（赤）"}`; }
+
+  function pushHist(){ history.push({board:clone(board),reserve:clone(reserve),turn}); if(history.length>200) history.shift(); }
+  function popHist(){ const h=history.pop(); if(!h) return; board=h.board; reserve=h.reserve; turn=h.turn; selected=null; legalMoves=[]; render(); updateTurn(); }
+
+  // ---------- serialization ----------
+  function serialize(){ return {board,reserve,turn,flipped}; }
+  function updateURL(){ location.hash = ENCODE(serialize()); }
+  function tryLoad(){
     if(location.hash.length>1){
       try{
-        const data=decodeURIComponent(escape(atob(location.hash.slice(1))));
-        deserialize(data); render(); updateTurnLabel();
-        return true;
-      }catch(e){/* ignore */}
-    }
-    return false;
+        const s=DECODE(location.hash.slice(1));
+        board=s.board; reserve=s.reserve; turn=s.turn; flipped=!!s.flipped;
+        render(); updateTurn(); return true;
+      }catch(e){}
+    } return false;
   }
 
-  // --- Boot ---------------------------------------------------------------
-  if(!tryLoadFromHash()) init();
+  // ---------- AI ----------
+  function allActions(color){
+    const actions=[];
+    // moves
+    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+      const p=get(r,c); if(!p||p.c!==color) continue;
+      const M=movesFor(r,c,p);
+      M.forEach(m=> actions.push({type:"move",from:{r,c},to:{r:m.r,c:m.c},capture:m.capture,piece:clone(p),target:get(m.r,m.c)?clone(get(m.r,m.c)):null}));
+    });
+    // drops (limit: consider central 6×6 for speed, and only 1 per type)
+    const empty=[];
+    for(let r=3;r<9;r++)for(let c=3;c<9;c++) if(!get(r,c)) empty.push({r,c});
+    const bag=reserve[color]||{};
+    Object.keys(bag).forEach(t=>{
+      if(t==="皇") return;
+      if(bag[t]<=0) return;
+      const spots=empty.length?empty:[...Array(SIZE*SIZE)].map((_,k)=>({r:Math.floor(k/SIZE),c:k%SIZE})).filter(s=>!get(s.r,s.c));
+      for(let k=0;k<Math.min(6,spots.length);k++){
+        const s=spots[Math.floor(Math.random()*spots.length)];
+        actions.push({type:"drop",t,at:s});
+      }
+    });
+    return actions;
+  }
+  function evaluateAfter(act,color){
+    // simple material & positional eval (from AI color perspective)
+    const me=color, opp=ENEMY(color);
+    let score=0;
+    if(act.type==="move"){
+      if(act.target){ score += VALUES[act.target.t] || 0; if(act.target.t==="皇") score+=9999; }
+      // prefer promotion
+      if(act.piece.t==="盾"){
+        const rows=(me===WHITE)?[0,1,2]:[SIZE-3,SIZE-2,SIZE-1];
+        if(rows.includes(act.to.r)) score += 120;
+      }
+      // center bonus
+      const centerDist = (x)=> Math.abs(x-5.5);
+      score += (12 - (centerDist(act.to.r)+centerDist(act.to.c)) ); // closer to center better
+      // safety: if destination can immediately be captured by many, penalize
+      const danger = attackersCount(act.to.r,act.to.c, ENEMY(me));
+      score -= danger*40;
+    }else{ // drop
+      score += (act.t==="盾"?40:30);
+      const toward = me===WHITE? (SIZE-1-act.at.r) : act.at.r;
+      score += toward*2;
+      const nearby = attackersCount(act.at.r,act.at.c, ENEMY(me));
+      score -= nearby*25;
+    }
+    return score;
+  }
+  function attackersCount(r,c,color){
+    // count how many enemy pieces could capture this square if a dummy unit were here（僧守護は無視）
+    let cnt=0;
+    for(let i=0;i<SIZE;i++)for(let j=0;j<SIZE;j++){
+      const p=get(i,j); if(!p||p.c!==color) continue;
+      // temporarily empty the square to allow generation
+      const tmp = get(r,c); set(r,c,null);
+      const M=movesFor(i,j,p);
+      set(r,c,tmp);
+      if(M.some(m=>m.r===r&&m.c===c && m.capture)) cnt++;
+    }
+    return cnt;
+  }
+  async function aiMove(){
+    if(!aiOn || turn!==aiColor) return;
+    // think
+    const level = +document.getElementById('aiLevel').value;
+    const acts=allActions(aiColor);
+    if(acts.length===0){ alert("AIは動けません。あなたの勝ち！"); return; }
+    let best=acts[0], bestScore=-1e9;
+    for(const a of acts){
+      const s=evaluateAfter(a,aiColor);
+      // small randomness by level
+      const jitter = (Math.random()-0.5)*(level===1?40:level===2?20:8);
+      const total = s + jitter;
+      if(total>bestScore){ bestScore=total; best=a; }
+    }
+    // play chosen action
+    if(best.type==="move"){
+      const from=best.from, to=best.to, mover=get(from.r,from.c), target=get(to.r,to.c);
+      pushHist();
+      if(target){
+        if(target.t==="皇"){ set(to.r,to.c,mover); set(from.r,from.c,null); render(); alert("AIが皇を捕獲しました。AIの勝ち！"); return; }
+        incReserve(aiColor,target.t);
+      }
+      set(to.r,to.c,mover); set(from.r,from.c,null);
+      if(mover.t==="盾"){
+        const rows=(mover.c===WHITE)?[0,1,2]:[SIZE-3,SIZE-2,SIZE-1];
+        if(rows.includes(to.r)) mover.t="重";
+      }
+      if(mover.t==="幻"){ mover.spent=true; mover.t="休"; }
+      render(); endTurnFinalize();
+    }else{
+      if(decReserve(aiColor,best.t)){
+        const p=P(best.t,aiColor); p.immobile = (p.t==="盾")?0:1;
+        set(best.at.r,best.at.c,p); pushHist(); render(); endTurnFinalize();
+      }else{ // fallback
+        // no reserve actually? skip
+        endTurnFinalize();
+      }
+    }
+  }
+
+  // ---------- controls ----------
+  document.getElementById('undoBtn').onclick=()=>{ if(aiOn && turn!==aiColor && history.length>=2){ popHist(); popHist(); } else popHist(); };
+  document.getElementById('flipBtn').onclick=()=>{ flipped=!flipped; render(); };
+  document.getElementById('newBtn').onclick=()=>{ if(confirm("初期配置に戻しますか？")) init(); };
+  document.getElementById('aiToggle').onclick=(e)=>{ aiOn=!aiOn; e.currentTarget.textContent = `🤖 AI: ${aiOn?"ON（後手）":"OFF"}`; if(aiOn && turn===aiColor) setTimeout(aiMove,300); };
+  document.getElementById('shareBtn').onclick=()=>{ updateURL(); navigator.clipboard?.writeText(location.href); alert("現在の盤面URLをコピーしました。"); };
+
+  // ---------- boot ----------
+  function boot(){ if(!tryLoad()) init(); }
+  boot();
 
 })();
 </script>
